@@ -1,3 +1,5 @@
+const utils = require('../utils');
+
 const express = require('express');
 const router = express.Router();
 
@@ -45,6 +47,41 @@ router.post('/cadastro', Login, (req, res) => {
     }
 
 });
+
+//Atualizar Projeto
+router.put('/att_project', Login, (req, res) => {
+    const { nome, id_project } = req.body;
+
+    if(!nome || !id_project){
+        return res.status(401).send({
+            msg: 'BAD_REQUEST'
+        })
+    }
+
+    const verify_update = db.prepare("SELECT COUNT(*) AS OK FROM Projeto WHERE ID_PROJECT = ?").get(id_project);
+
+    if(verify_update.OK == 0){
+        return res.status(401).send({
+            msg: "Projeto não existe!"
+        })
+    }
+
+    const update = db.prepare("UPDATE Projeto SET NOME_PROJECT = ?, DHALTER_PROJECT = ? WHERE ID_PROJECT = ?");
+
+    try {
+        const result = update.run(nome, utils.dataHoraAtual(),id_project);
+
+        return res.status(201).send({
+            msg: 'Projeto Atualizado',
+            content: result.changes
+        })
+    } catch (error) {
+        return res.status(505).send({
+            msg: 'Erro no Banco',
+            content: error
+        })
+    }
+})
 
 //Excluir Projeto
 router.delete('/delete', Login, (req, res) => {

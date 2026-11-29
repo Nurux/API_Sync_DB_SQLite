@@ -25,7 +25,7 @@ router.get('/all/:id_project', Login, (req, res) => {
 
 router.post('/cadastro', Login, (req, res) => {
     const { name, type, adress, password, id_project } = req.body?.evironmnet ?? {};
-    
+
     if (!name || !password || !type || !adress || !id_project) {
         return res.status(400).json({
             erro: 'BAD REQUEST',
@@ -42,4 +42,84 @@ router.post('/cadastro', Login, (req, res) => {
     })
 
 });
+
+//Atualizar infos Ambiente
+router.patch('/att_environment', Login, (req, res) => {
+    const colunasPermitidas = {
+        nome: 'name_environment',
+        tipo: 'type_environment',
+        endereco: 'adress_environment',
+        senha: 'password_environment',
+    };
+
+    const body = req.body ?? {};
+    const { id_environment, id_project } = body;
+
+    if (!id_environment || !id_project) {
+        return res.status(400).json({ msg: 'Informe os IDs do ambiente e do projeto' });
+    }
+
+    const campos = Object.entries(colunasPermitidas).filter(([campo]) => Object.hasOwn(body, campo));
+
+    if (campos.length === 0) {
+        return res.status(400).json({ msg: 'Informe pelo menos um campo para atualizar' });
+    }
+
+    const valores = campos.map(([campo]) => body[campo]);
+
+    if (valores.some(valor => typeof valor !== 'string' || valor.trim() === '')) {
+        return res.status(400).json({ msg: 'Os campos enviados devem ser textos não vazios' });
+    }
+
+    const set = campos.map(([, coluna]) => `${coluna} = ?`).join(', ');
+
+    const result = db.prepare(`
+        UPDATE Ambiente
+        SET ${set}
+        WHERE id_environment = ? AND id_project = ?
+    `).run(...valores, id_environment, id_project);
+
+    if (result.changes === 0) {
+        return res.status(404).json({ msg: 'Ambiente não encontrado no projeto' });
+    }
+
+    return res.json({ msg: 'Ambiente atualizado com sucesso' });
+});
+
+//Excluir Ambiente
+router.delete('/delete', Login, (req, res) => {
+    const { id_project, id_environment } = req.body;
+
+    if (!id_project || !id_environment) {
+        res.status(400).send({
+            msg: 'BAD_REQUEST'
+        })
+    }
+
+    const verify_dell = db.prepare("SELECT COUNT(*) AS OK FROM AMBIENTE WHERE ID_ENVIRONMENT = ? AND ID_PROJECT = ?").get(id_environment, id_project);
+
+    if (verify_dell.OK == 0) {
+        return res.status(401).send({
+            msg: 'Ambiente não existe no Projeto'
+        })
+    }
+
+    const delet = db.prepare('DELETE FROM Ambiente WHERE id_environment = ? AND id_project = ?');
+
+    try {
+        const result = delet.run(id_environment, id_project);
+
+        return res.status(201).send({
+            msg: 'Ambiente Excluido',
+            content: result
+        })
+    } catch (error) {
+        return res.status(505).send({
+            msg: 'Erro no Banco',
+            content: error
+        })
+    }
+
+});
+
 module.exports = router;

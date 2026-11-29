@@ -87,24 +87,27 @@ router.post('/cadastro', Login, async (req, res) => {
     }
 });
 
-//Atualizar um usuarios
-router.put('/att_cadastro/:publicId', Login, async (req, res) => {
+//Atualizar um usuario
+router.patch('/att_cadastro/:publicId', Login, async (req, res) => {
+    const colunas_permitidas = {
+        nome: {
+            coluna: 'nome',
+            transformar: utils.normalizarNomeParceiro,
+        },
+        senha: {
+            coluna: 'senha',
+            transformar: senha => argon2.hash(senha, { type: argon2.argon2id }),
+        },
+    };
+
+    const body = req.body ?? {};
+
     const public_id = req.params.publicId;
 
     if (!public_id) {
         return res.status(400).json({
             erro: 'BAD REQUEST',
             msg: 'Body inválido (1)'
-        });
-    }
-
-    const nome = req.body.nome;
-    const senha = req.body.senha;
-
-    if (!nome && !senha) {
-        return res.status(400).json({
-            erro: 'BAD REQUEST',
-            msg: 'Body inválido'
         });
     }
 
@@ -116,45 +119,78 @@ router.put('/att_cadastro/:publicId', Login, async (req, res) => {
         });
     }
 
-    let result = null;
+    const campos = Object.entries(colunas_permitidas).filter(([campo]) => Object.hasOwn(body, campo));
 
-    if (!nome) {
-        // Gera o novo hash da senha
-        const hash_novo = await argon2.hash(senha, {
-            type: argon2.argon2id
-        });
-
-        const update = db.prepare("UPDATE Usuario SET SENHA = ? WHERE PUBLIC_ID = ?");
-
-        result = update.run(hash_novo, public_id);
-    } else if (!senha) {
-        const update = db.prepare("UPDATE Usuario SET NOME = ? WHERE PUBLIC_ID = ?");
-        
-        result = update.run(utils.normalizarNomeParceiro(nome), public_id);
-    } else {
-        // Gera o novo hash da senha
-        const hash_novo = await argon2.hash(senha, {
-            type: argon2.argon2id
-        });
-
-        const update = db.prepare("UPDATE Usuario SET SENHA = ?, NOME = ? WHERE PUBLIC_ID = ?");
-
-        result = update.run(hash_novo, utils.normalizarNomeParceiro(nome), public_id);
+    if (campos.length === 0) {
+        return res.status(400).json({ msg: 'Informe pelo menos um campo para atualizar' });
     }
 
-    if (!result) {
-        return res.status(500).send({
-            error: 'Erro Interno'
-        });
+    for (const [campo] of campos) {
+        const valor = body[campo];
+
+        if (typeof valor !== 'string' || valor.trim() === '') {
+            return res.status(400).json({ msg: `Campo inválido: ${campo}` });
+        }
+    }
+
+    const valores = [];
+    for (const [campo, { transformar }] of campos) {
+        valores.push(await transformar(body[campo]));
+    }
+
+    const set = campos.map(([, { coluna }]) => `${coluna} = ?`).join(', ');
+
+    const result = db.prepare(`
+        UPDATE Usuario
+        SET ${set}
+        WHERE public_id = ?
+    `).run(...valores, public_id);
+
+    if (result.changes === 0) {
+        return res.status(404).json({ msg: 'Usuario não encontrado' });
     }
 
     return res.status(201).json({
-        mensagem: 'Usuário alterado com sucesso!',
+        msg: 'Usuário alterado com sucesso!',
         resultado: result.changes
     });
 
 
-
 });
+
+//Remove um usuario
+router.delete('/dell/:publicId', Login, (req, res) => {
+    const public_id = req.params.publicId;
+
+    if (!public_id) {
+        res.status(401).send({
+            error: 'BAD REQUEST'
+        });
+    }
+
+    const verify_public_id = db.prepare("SELECT COUNT(*) AS OK FROM Usuario WHERE PUBLIC_ID = ?").get(public_id);
+
+    if (verify_public_id.OK == 0) {
+        return res.status(401).send({
+            error: 'Public_id Invalido'
+        });
+    }
+
+    const dell = db.prepare("DELETE FROM Usuario WHERE PUBLIC_ID = ?")
+
+    try {
+        const result = dell.run(public_id);
+
+        return res.status(201).send({
+            msg: 'Usuario Excluido',
+            content: result
+        })
+    } catch (error) {
+        return res.status(505).send({
+            msg: 'Erro no Banco',
+            content: error
+        })
+    }
+})
 
 module.exports = router;
