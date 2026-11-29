@@ -1,3 +1,5 @@
+const utils = require('../utils');
+
 const argon2 = require('argon2');
 
 const express = require('express');
@@ -6,15 +8,17 @@ const router = express.Router();
 const { db } = require('../database/db');
 const { randomUUID } = require('crypto');
 
+const Login = require('../middleware/Mid_login');
+
 //Lista todos os usuarios
-router.get('/todos', (req, res) => {
+router.get('/todos', Login, (req, res) => {
     const usuarios = db.prepare('SELECT * FROM Usuario').all();
 
     res.json(usuarios);
 });
 
 //Lista o usuario pelo id_publico
-router.get('/:publicId', (req, res) => {
+router.get('/:publicId', Login, (req, res) => {
     const usuario = db.prepare(`
         SELECT public_id, nome
         FROM Usuario
@@ -31,7 +35,7 @@ router.get('/:publicId', (req, res) => {
 });
 
 //Cadastra usuario
-router.post('/cadastro', async (req, res) => {
+router.post('/cadastro', Login, async (req, res) => {
     try {
         const user_json = req.body.user;
 
@@ -65,7 +69,7 @@ router.post('/cadastro', async (req, res) => {
         `);
 
         // Executa a inserção
-        const result = insert.run(publicId, nome, hash);
+        const result = insert.run(publicId, utils.normalizarNomeParceiro(nome), hash);
 
         return res.status(201).json({
             mensagem: 'Usuário criado com sucesso!',
@@ -81,6 +85,76 @@ router.post('/cadastro', async (req, res) => {
             msg: 'Erro ao cadastrar usuário'
         });
     }
+});
+
+//Atualizar um usuarios
+router.put('/att_cadastro/:publicId', Login, async (req, res) => {
+    const public_id = req.params.publicId;
+
+    if (!public_id) {
+        return res.status(400).json({
+            erro: 'BAD REQUEST',
+            msg: 'Body inválido (1)'
+        });
+    }
+
+    const nome = req.body.nome;
+    const senha = req.body.senha;
+
+    if (!nome && !senha) {
+        return res.status(400).json({
+            erro: 'BAD REQUEST',
+            msg: 'Body inválido'
+        });
+    }
+
+    const valid_public_id = db.prepare("SELECT COUNT(*) AS OK FROM Usuario WHERE PUBLIC_ID = ?").get(public_id);
+
+    if (valid_public_id.OK == 0) {
+        return res.status(404).json({
+            erro: 'Public_Id Invalido'
+        });
+    }
+
+    let result = null;
+
+    if (!nome) {
+        // Gera o novo hash da senha
+        const hash_novo = await argon2.hash(senha, {
+            type: argon2.argon2id
+        });
+
+        const update = db.prepare("UPDATE Usuario SET SENHA = ? WHERE PUBLIC_ID = ?");
+
+        result = update.run(hash_novo, public_id);
+    } else if (!senha) {
+        const update = db.prepare("UPDATE Usuario SET NOME = ? WHERE PUBLIC_ID = ?");
+        
+        result = update.run(utils.normalizarNomeParceiro(nome), public_id);
+    } else {
+        // Gera o novo hash da senha
+        const hash_novo = await argon2.hash(senha, {
+            type: argon2.argon2id
+        });
+
+        const update = db.prepare("UPDATE Usuario SET SENHA = ?, NOME = ? WHERE PUBLIC_ID = ?");
+
+        result = update.run(hash_novo, utils.normalizarNomeParceiro(nome), public_id);
+    }
+
+    if (!result) {
+        return res.status(500).send({
+            error: 'Erro Interno'
+        });
+    }
+
+    return res.status(201).json({
+        mensagem: 'Usuário alterado com sucesso!',
+        resultado: result.changes
+    });
+
+
+
 });
 
 module.exports = router;

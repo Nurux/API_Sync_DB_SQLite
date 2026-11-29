@@ -42,5 +42,4 @@ router.post('/cadastro', Login, (req, res) => {
     })
 
 });
-
 module.exports = router;

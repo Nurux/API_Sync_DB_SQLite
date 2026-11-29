@@ -1,3 +1,5 @@
+const utils = require('../utils');
+
 const argon2 = require('argon2');
 
 const express = require('express');
@@ -18,7 +20,7 @@ router.post('/', async (req, res) => {
         });
     }
 
-    const query = db.prepare('SELECT id, public_id, senha FROM Usuario WHERE nome = ?').get(name);
+    const query = db.prepare('SELECT id, public_id, senha FROM Usuario WHERE nome = ?').get(utils.normalizarNomeParceiro(name));
 
     if (!query) {
         return res.status(401).json({
