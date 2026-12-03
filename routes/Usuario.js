@@ -119,6 +119,10 @@ router.patch('/att_cadastro/:publicId', Login, async (req, res) => {
         });
     }
 
+    if (req.usuario.id !== req.params.publicId) {
+        return res.status(403).json({ msg: 'Sem permissão para alterar este usuário' });
+    }
+
     const campos = Object.entries(colunas_permitidas).filter(([campo]) => Object.hasOwn(body, campo));
 
     if (campos.length === 0) {
@@ -174,6 +178,10 @@ router.delete('/dell/:publicId', Login, (req, res) => {
         return res.status(401).send({
             error: 'Public_id Invalido'
         });
+    }
+
+    if (req.usuario.id !== req.params.publicId) {
+        return res.status(403).json({ msg: 'Sem permissão para alterar este usuário' });
     }
 
     const dell = db.prepare("DELETE FROM Usuario WHERE PUBLIC_ID = ?")
