@@ -16,14 +16,9 @@ router.get('/all/:id_project', Login, (req, res) => {
 
     const select = db.prepare("SELECT * FROM Ambiente WHERE id_project = ?").all(id);
 
-    const responseTratado = select.map(item => ({
-        ...item,
-        password_environment: "**********"
-    }));
-
     return res.status(201).json({
         mensagem: 'Ambientes',
-        resultado: responseTratado
+        resultado: select
     });
 
 });
@@ -96,16 +91,8 @@ router.delete('/delete', Login, (req, res) => {
     const { id_project, id_environment } = req.body;
 
     if (!id_project || !id_environment) {
-        res.status(400).send({
+        return res.status(400).send({
             msg: 'BAD_REQUEST'
-        })
-    }
-
-    const verify_dell = db.prepare("SELECT COUNT(*) AS OK FROM AMBIENTE WHERE ID_ENVIRONMENT = ? AND ID_PROJECT = ?").get(id_environment, id_project);
-
-    if (verify_dell.OK == 0) {
-        return res.status(401).send({
-            msg: 'Ambiente não existe no Projeto'
         })
     }
 
@@ -114,15 +101,21 @@ router.delete('/delete', Login, (req, res) => {
     try {
         const result = delet.run(id_environment, id_project);
 
-        return res.status(201).send({
-            msg: 'Ambiente Excluido',
-            content: result
-        })
+        if (result.changes === 0) {
+            return res.status(404).send({
+                msg: 'NOT FOUND'
+            });
+        }
+
+        return res.status(204).end()
+
     } catch (error) {
+        console.log('[ERRO-INTERNO]\n' + error);
+
         return res.status(505).send({
-            msg: 'Erro no Banco',
-            content: error
+            msg: 'Erro no Interno'
         })
+
     }
 
 });

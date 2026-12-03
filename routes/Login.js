@@ -13,10 +13,11 @@ const jwt = require('jsonwebtoken');
 router.post('/', async (req, res) => {
     const { name, password } = req.body ?? {};
 
-    if (!name || !password) {
-        return res.status(400).json({
-            erro: 'BAD REQUEST',
-            msg: 'Body inválido'
+    const textoPreenchido = valor => typeof valor === 'string' && valor.trim() !== '';
+
+    if (!textoPreenchido(name) || !textoPreenchido(password)) {
+        return res.status(400).json({ 
+            msg: 'Nome e senha devem ser textos não vazios' 
         });
     }
 

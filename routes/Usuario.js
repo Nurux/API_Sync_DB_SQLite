@@ -48,13 +48,13 @@ router.post('/cadastro', Login, async (req, res) => {
 
         const { nome, senha } = user_json;
 
-        if (!nome || !senha) {
+        const textoPreenchido = valor => typeof valor === 'string' && valor.trim() !== '';
+
+        if (!textoPreenchido(name) || !textoPreenchido(password)) {
             return res.status(400).json({
-                erro: 'BAD REQUEST',
-                msg: 'Nome e senha são obrigatórios'
+                msg: 'Nome e senha devem ser textos não vazios'
             });
         }
-
         const publicId = randomUUID();
 
         // Gera o hash da senha
@@ -111,14 +111,6 @@ router.patch('/att_cadastro/:publicId', Login, async (req, res) => {
         });
     }
 
-    const valid_public_id = db.prepare("SELECT COUNT(*) AS OK FROM Usuario WHERE PUBLIC_ID = ?").get(public_id);
-
-    if (valid_public_id.OK == 0) {
-        return res.status(404).json({
-            erro: 'Public_Id Invalido'
-        });
-    }
-
     if (req.usuario.id !== req.params.publicId) {
         return res.status(403).json({ msg: 'Sem permissão para alterar este usuário' });
     }
@@ -172,16 +164,8 @@ router.delete('/dell/:publicId', Login, (req, res) => {
         });
     }
 
-    const verify_public_id = db.prepare("SELECT COUNT(*) AS OK FROM Usuario WHERE PUBLIC_ID = ?").get(public_id);
-
-    if (verify_public_id.OK == 0) {
-        return res.status(401).send({
-            error: 'Public_id Invalido'
-        });
-    }
-
     if (req.usuario.id !== req.params.publicId) {
-        return res.status(403).json({ msg: 'Sem permissão para alterar este usuário' });
+        return res.status(403).json({ msg: 'Sem permissão para excluir este usuário' });
     }
 
     const dell = db.prepare("DELETE FROM Usuario WHERE PUBLIC_ID = ?")
