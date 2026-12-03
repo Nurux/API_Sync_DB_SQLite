@@ -16,9 +16,14 @@ router.get('/all/:id_project', Login, (req, res) => {
 
     const select = db.prepare("SELECT * FROM Ambiente WHERE id_project = ?").all(id);
 
+    const responseTratado = select.map(item => ({
+        ...item,
+        password_environment: "**********"
+    }));
+
     return res.status(201).json({
         mensagem: 'Ambientes',
-        resultado: select
+        resultado: responseTratado
     });
 
 });

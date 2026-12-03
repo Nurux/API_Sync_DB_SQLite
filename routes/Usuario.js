@@ -12,7 +12,7 @@ const Login = require('../middleware/Mid_login');
 
 //Lista todos os usuarios
 router.get('/todos', Login, (req, res) => {
-    const usuarios = db.prepare('SELECT * FROM Usuario').all();
+    const usuarios = db.prepare('SELECT public_id, nome FROM Usuario').all();
 
     res.json(usuarios);
 });
