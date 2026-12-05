@@ -37,7 +37,7 @@ router.get('/:publicId', Login, (req, res) => {
 //Cadastra usuario
 router.post('/cadastro', Login, async (req, res) => {
     try {
-        const user_json = req.body.user;
+        const user_json = req.body?.user;
 
         if (!user_json) {
             return res.status(400).json({
@@ -50,7 +50,7 @@ router.post('/cadastro', Login, async (req, res) => {
 
         const textoPreenchido = valor => typeof valor === 'string' && valor.trim() !== '';
 
-        if (!textoPreenchido(name) || !textoPreenchido(password)) {
+        if (!textoPreenchido(nome) || !textoPreenchido(senha)) {
             return res.status(400).json({
                 msg: 'Nome e senha devem ser textos não vazios'
             });

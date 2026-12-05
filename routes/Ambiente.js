@@ -14,9 +14,15 @@ router.get('/all/:id_project', Login, (req, res) => {
         });
     }
 
+    const verify_user = db.prepare("SELECT 1 FROM User_Project WHERE id_project = ? AND id_public_user = ?").get(id, req.usuario.id)
+
+    if (!verify_user) {
+        return res.status(403).json({ msg: 'Sem permissão para acessar este projeto' });
+    }
+
     const select = db.prepare("SELECT * FROM Ambiente WHERE id_project = ?").all(id);
 
-    return res.status(201).json({
+    return res.status(200).json({
         mensagem: 'Ambientes',
         resultado: select
     });
@@ -88,7 +94,7 @@ router.patch('/att_environment', Login, (req, res) => {
 
 //Excluir Ambiente
 router.delete('/delete', Login, (req, res) => {
-    const { id_project, id_environment } = req.body;
+    const { id_project, id_environment } = req.body ?? {};
 
     if (!id_project || !id_environment) {
         return res.status(400).send({
@@ -112,7 +118,7 @@ router.delete('/delete', Login, (req, res) => {
     } catch (error) {
         console.log('[ERRO-INTERNO]\n' + error);
 
-        return res.status(505).send({
+        return res.status(500).send({
             msg: 'Erro no Interno'
         })
 
