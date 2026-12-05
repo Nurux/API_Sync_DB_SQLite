@@ -39,6 +39,12 @@ router.post('/cadastro', Login, (req, res) => {
         });
     }
 
+    const verify_user = db.prepare("SELECT 1 FROM User_Project WHERE id_project = ? AND id_public_user = ?").get(id_project, req.usuario.id)
+
+    if (!verify_user) {
+        return res.status(403).json({ msg: 'Sem permissão para acessar este projeto' });
+    }
+
     const insert = db.prepare('INSERT INTO Ambiente (name_environment, type_environment, adress_environment, password_environment, id_project) VALUES(?,?,?,?,?)')
     const result = insert.run(name, type, adress, password, id_project);
 
@@ -65,6 +71,12 @@ router.patch('/att_environment', Login, (req, res) => {
         return res.status(400).json({ msg: 'Informe os IDs do ambiente e do projeto' });
     }
 
+    const verify_user = db.prepare("SELECT 1 FROM User_Project WHERE id_project = ? AND id_public_user = ?").get(id_project, req.usuario.id)
+
+    if (!verify_user) {
+        return res.status(403).json({ msg: 'Sem permissão para acessar este projeto' });
+    }
+
     const campos = Object.entries(colunasPermitidas).filter(([campo]) => Object.hasOwn(body, campo));
 
     if (campos.length === 0) {
@@ -76,6 +88,8 @@ router.patch('/att_environment', Login, (req, res) => {
     if (valores.some(valor => typeof valor !== 'string' || valor.trim() === '')) {
         return res.status(400).json({ msg: 'Os campos enviados devem ser textos não vazios' });
     }
+
+
 
     const set = campos.map(([, coluna]) => `${coluna} = ?`).join(', ');
 
@@ -100,6 +114,12 @@ router.delete('/delete', Login, (req, res) => {
         return res.status(400).send({
             msg: 'BAD_REQUEST'
         })
+    }
+
+    const verify_user = db.prepare("SELECT 1 FROM User_Project WHERE id_project = ? AND id_public_user = ?").get(id_project, req.usuario.id)
+
+    if (!verify_user) {
+        return res.status(403).json({ msg: 'Sem permissão para acessar este projeto' });
     }
 
     const delet = db.prepare('DELETE FROM Ambiente WHERE id_environment = ? AND id_project = ?');

@@ -146,7 +146,7 @@ router.patch('/att_cadastro/:publicId', Login, async (req, res) => {
         return res.status(404).json({ msg: 'Usuario não encontrado' });
     }
 
-    return res.status(201).json({
+    return res.status(200).json({
         msg: 'Usuário alterado com sucesso!',
         resultado: result.changes
     });
@@ -173,10 +173,14 @@ router.delete('/dell/:publicId', Login, (req, res) => {
     try {
         const result = dell.run(public_id);
 
-        return res.status(201).send({
-            msg: 'Usuario Excluido',
-            content: result
-        })
+        if(result.changes === 0){
+            return res.status(404).send({
+                msg: "Usuario não encontrado, exclusão não foi concluida"
+            });
+        }
+
+        return res.status(204).end();
+
     } catch (error) {
         return res.status(505).send({
             msg: 'Erro no Banco',

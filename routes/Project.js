@@ -19,7 +19,7 @@ router.post('/cadastro', Login, (req, res) => {
     const data = req.body.name_project;
 
     if (!data) {
-        return res.status(401).send({
+        return res.status(400).send({
             error: 'BAD REQUEST',
             msg: 'Credenciais Inválidas'
         })
@@ -50,10 +50,10 @@ router.post('/cadastro', Login, (req, res) => {
 
 //Atualizar Projeto
 router.put('/att_project', Login, (req, res) => {
-    const { nome, id_project } = req.body;
+    const { nome, id_project } = req.body ?? {};
 
     if(!nome || !id_project){
-        return res.status(401).send({
+        return res.status(400).send({
             msg: 'BAD_REQUEST'
         })
     }
@@ -61,7 +61,7 @@ router.put('/att_project', Login, (req, res) => {
     const verify_update = db.prepare("SELECT COUNT(*) AS OK FROM Projeto WHERE ID_PROJECT = ?").get(id_project);
 
     if(verify_update.OK == 0){
-        return res.status(401).send({
+        return res.status(404).send({
             msg: "Projeto não existe!"
         })
     }
